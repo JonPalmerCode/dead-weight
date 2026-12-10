@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Dead Weight</title>
+<style>
+  html,body{margin:0;height:100%;background:#15171a;overflow:hidden;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#d9d6cf}
+  canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,rgba(20,22,24,.55),rgba(10,11,12,.9));cursor:pointer;text-align:center;z-index:5}
+  #overlay h1{font-size:64px;letter-spacing:.18em;margin:0 0 6px;font-weight:800;text-transform:uppercase;color:#e4e0d6}
+  #overlay p{margin:4px 0;opacity:.8}
+  #overlay .go{margin-top:26px;padding:12px 34px;border:1px solid #8a8576;letter-spacing:.2em;text-transform:uppercase;font-size:14px}
+  #overlay .keys{margin-top:30px;font-size:13px;opacity:.65;line-height:1.7}
+  #loadbar{width:240px;height:3px;background:#333;margin-top:22px}
+  #loadbar i{display:block;height:100%;width:0;background:#b9b29c}
+  #stats{position:fixed;left:10px;top:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:#cfcabb;text-shadow:0 1px 2px #000;z-index:4;white-space:pre;pointer-events:none}
+  #hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:13px;color:#cfcabb;text-shadow:0 1px 3px #000;z-index:4;pointer-events:none;opacity:.85}
+  #overlay.hidden{display:none}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+<div id="stats"></div>
+<div id="hint">WASD move · Mouse aim · Shift sprint · C sneak · Middle-drag orbit camera · F2 quality · F3 stats</div>
+<div id="overlay">
+  <h1>Dead Weight</h1>
+  <p>Checkpoint 1 · lighting, camera and movement</p>
+  <div id="loadbar"><i></i></div>
+  <div class="go" id="go">Loading…</div>
+  <div class="keys">WASD / arrows move · mouse aims · Shift sprint · C sneak<br>Middle-drag orbits the camera · F2 cycles quality · F3 shows stats</div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
