@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { BodyFX } from './BodyFX.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const cache = new Map();
@@ -12,17 +13,21 @@ export function loadGLB(url, onProgress) {
 export class CharacterModel {
   constructor(root, clips, height) { this.root = root; this.height = height; this.mixer = clips ? new THREE.AnimationMixer(root) : null; this.actions = {}; this.fallback = !clips; this.t = 0; this.reverse = false; this.speed = 0;
     if (clips) for (const c of clips) { const a = this.mixer.clipAction(c); this.actions[c.name] = a; }
+    this.fx = null;
     if (this.actions.Idle) { for (const n of ['Idle', 'Walk', 'Run']) { const a = this.actions[n]; if (a) { a.play(); a.setEffectiveWeight(n === 'Idle' ? 1 : 0); } } }
   }
-  static async create(url, targetHeight = 1.8, tint) {
-    try {
-      const gltf = await loadGLB(url);
-      const root = SkeletonUtils.clone(gltf.scene);
-      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (tint && o.material && !o.name.includes('visor')) { o.material = o.material.clone(); o.material.color.multiply(tint); } if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .8, .75); o.material.metalness = Math.min(o.material.metalness ?? 0, .1); } } });
-      // Soldier.glb is authored in metres (bone armature carries the 0.01 unit scale), so it is already ~1.8 m tall.
-      const holder = new THREE.Group(); holder.add(root);
-      return new CharacterModel(holder, gltf.animations.filter((c) => c.name !== 'TPose'), targetHeight);
-    } catch (e) { console.warn('Model load failed, using procedural humanoid', e); return CharacterModel.procedural(targetHeight); }
+  static async create(url, targetHeight = 1.8, tint, matFn) {
+    try { return CharacterModel.fromGLTF(await loadGLB(url), targetHeight, tint, matFn); }
+    catch (e) { console.warn('Model load failed, using procedural humanoid', e); return CharacterModel.procedural(targetHeight); }
+  }
+  // Synchronous clone from an already-loaded glTF (used to spawn many zombies cheaply)
+  static fromGLTF(gltf, targetHeight = 1.8, tint, matFn) {
+    const root = SkeletonUtils.clone(gltf.scene);
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (matFn) { o.material = matFn(o); return; } if (tint && o.material && !o.name.includes('visor')) { o.material = o.material.clone(); o.material.color.multiply(tint); } if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .8, .75); o.material.metalness = Math.min(o.material.metalness ?? 0, .1); } } });
+    // Soldier.glb is authored in metres (bone armature carries the 0.01 unit scale), so it is already ~1.8 m tall.
+    const holder = new THREE.Group(); holder.add(root);
+    const m = new CharacterModel(holder, gltf.animations.filter((c) => c.name !== 'TPose'), targetHeight);
+    m.fx = new BodyFX(root); m.skel = root; return m;
   }
   // Procedural placeholder with proper proportions and a simple walk cycle
   static procedural(h = 1.8) {
@@ -50,4 +55,6 @@ export class CharacterModel {
     const dir = this.dir ?? 1; A.Walk?.setEffectiveTimeScale(Math.max(.3, s / 1.7) * dir); A.Run?.setEffectiveTimeScale(Math.max(.4, s / 4.6) * dir);
     this.mixer.update(dt);
   }
+  // run after update(): re-apply procedural layer on top of the animated pose
+  applyFX() { if (this.fx) this.fx.apply(); }
 }

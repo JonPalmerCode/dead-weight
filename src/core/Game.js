@@ -6,6 +6,11 @@ import { CameraRig } from './CameraRig.js';
 import { InputManager } from '../input/InputManager.js';
 import { KeyboardMouseDevice } from '../input/KeyboardMouseDevice.js';
 import { Settings } from './Settings.js';
+import { Sound } from '../audio/Sound.js';
+import { Gore } from '../fx/Gore.js';
+import { ZombieManager } from '../entities/Zombie.js';
+import { Combat } from '../entities/Combat.js';
+import { HUD } from '../ui/HUD.js';
 
 export class Game {
   constructor(canvas) {
@@ -21,9 +26,19 @@ export class Game {
     this.world = new World(this.renderer); onProgress?.(0.5);
     this.renderer.setScene(this.world.scene, this.rig.camera);
     this.renderer.onQuality = () => this.world.applyQuality(this.renderer.cfg); this.world.applyQuality(this.renderer.cfg);
+    this.sound = new Sound(); this.gore = new Gore(this.world); this.hud = new HUD();
     this.player = new Player(this.world, this.input);
-    await this.player.load('./models/Soldier.glb'); onProgress?.(1);
+    await this.player.load('./models/Soldier.glb'); onProgress?.(0.8);
+    this.combat = new Combat(this); this.player.combat = this.combat; this.combat.attachWeaponMesh(this.player);
+    this.zombies = new ZombieManager(this.world, this.sound, this.gore); await this.zombies.load(); this.zombies.populate(26, this.player.pos); onProgress?.(1);
+    this.player.onHurt = () => { this.hud.hurt(); this.sound.play('hurt'); this.rig.addShake(0.55); };
+    this.player.onDeath = () => { this.sound.play('die'); this.hud.showDeath(true, () => this.restart()); };
+    this.spawn = this.player.pos.clone();
     this.rig.target.set(this.player.pos.x, 1.2, this.player.pos.z);
+  }
+  restart() {
+    this.hud.showDeath(false); for (const z of this.zombies.list) z.dispose(); this.zombies.list.length = 0; this.zombies.corpses.length = 0; this.zombies.kills = 0;
+    this.zombies.populate(26, this.spawn); this.player.reset(this.spawn.x, this.spawn.z); this.canvas.focus();
   }
   start() { this.running = true; this.last = performance.now(); this.loop(); }
   loop = () => {
@@ -37,7 +52,11 @@ export class Game {
     if (st.was('toggleStats')) { this.showStats = !this.showStats; Settings.data.showStats = this.showStats; Settings.save(); }
     if (this.running && !this.paused) {
       this.time += dt;
+      this.sound.listener.x = this.player.pos.x; this.sound.listener.z = this.player.pos.z;
       this.player.update(dt, this.rig, st);
+      this.combat.update(dt, st, this.player, this.zombies, this.gore, this.sound, this.rig);
+      this.zombies.update(dt, this.player, this.rig.camera, this.time);
+      this.gore.update(dt); this.hud.update(this.player, this.zombies.kills);
       this.rig.update(dt, this.player, st);
       this.world.followShadow(this.player.pos);
       this.world.sky.material.uniforms.uTime.value = this.time;
