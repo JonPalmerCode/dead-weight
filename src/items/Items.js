@@ -19,6 +19,7 @@ export const CONSUMABLES = {
   gp_frame:{ name: 'Pistol frame',   stack: 1,  desc: 'Gun part 1 of 3', part: 'pistol' },
   gp_barrel:{ name: 'Pistol barrel', stack: 1,  desc: 'Gun part 2 of 3', part: 'pistol' },
   gp_grip: { name: 'Pistol grip',    stack: 1,  desc: 'Gun part 3 of 3', part: 'pistol' },
+  tower_key:{ name: 'Tower key', stack: 1, desc: 'Opens the radio compound gate' },
   backpack:{ name: 'Backpack',       stack: 1,  desc: 'Carry more weapons' },
 };
 // Crafting: small and sensible. Gun assembly is automatic once all three parts are held.

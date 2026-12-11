@@ -16,6 +16,9 @@ import { Loot } from '../world/Loot.js';
 import { Throwables } from '../entities/Throwables.js';
 import { InventoryUI } from '../ui/InventoryUI.js';
 import { CONSUMABLES } from '../items/Items.js';
+import { Level1 } from '../levels/Level1.js';
+import { Overlays } from '../ui/Overlays.js';
+import { Minimap } from '../ui/Minimap.js';
 
 export class Game {
   constructor(canvas) {
@@ -38,7 +41,9 @@ export class Game {
     this.loot = new Loot(this); this.loot.setup(this.world); this.throwables = new Throwables(this); this.invUI = new InventoryUI(this);
     this.inv.listeners.push(() => this.hud.renderInv(this.inv)); this.hud.renderInv(this.inv);
     this.inv.onBuilt = () => { this.hud.toast('All gun parts found - pistol assembled (1 round)', 3.2); this.sound.play('pickup'); }; this.inv.onBreak = () => {};
-    this.zombies = new ZombieManager(this.world, this.sound, this.gore); await this.zombies.load(); this.zombies.populate(26, this.player.pos); onProgress?.(1);
+    this.zombies = new ZombieManager(this.world, this.sound, this.gore); await this.zombies.load(); this.zombies.populate(34, this.player.pos, 24, { x0: -70, x1: 60, z0: -105, z1: 55 }); onProgress?.(1);
+    this.overlays = new Overlays(this); this.minimap = new Minimap(); this.level = new Level1(this); this.level.build();
+    this.hud.toast('Reach the radio tower to the north. Search crates and cars on the way.', 5);
     this.player.onHurt = () => { this.hud.hurt(); this.sound.play('hurt'); this.rig.addShake(0.55); };
     this.player.onDeath = () => { this.sound.play('die'); this.hud.showDeath(true, () => this.restart()); };
     this.spawn = this.player.pos.clone();
@@ -50,6 +55,7 @@ export class Game {
   }
   handleActions(st) {
     const inv = this.inv, p = this.player;
+    if (this.overlays?.open) return;
     if (st.was('inventory')) this.invUI.toggle(); if (st.was('pause') && this.invUI.open) this.invUI.toggle(false);
     if (this.paused) return;
     for (let i = 1; i <= 6; i++) if (st.was('slot' + i)) inv.select(i - 1);
@@ -60,8 +66,8 @@ export class Game {
   }
   restart() {
     this.hud.showDeath(false); for (const z of this.zombies.list) z.dispose(); this.zombies.list.length = 0; this.zombies.corpses.length = 0; this.zombies.kills = 0;
-    this.zombies.populate(26, this.spawn); this.player.reset(this.spawn.x, this.spawn.z); this.canvas.focus();
-    this.inv.reset(); this.loot.clear(); this.loot.setup(this.world);
+    this.zombies.populate(34, this.spawn, 24, { x0: -70, x1: 60, z0: -105, z1: 55 }); this.player.reset(this.spawn.x, this.spawn.z); this.canvas.focus(); this.time = 0;
+    this.inv.reset(); this.loot.clear(); this.loot.setup(this.world); this.level.reset();
     for (const o of this.throwables.list) o.mesh.removeFromParent(); this.throwables.list.length = 0;
   }
   start() { this.running = true; this.last = performance.now(); this.loop(); }
@@ -80,7 +86,9 @@ export class Game {
       this.sound.listener.x = this.player.pos.x; this.sound.listener.z = this.player.pos.z;
       this.player.update(dt, this.rig, st);
       this.combat.update(dt, st, this.player, this.zombies, this.gore, this.sound, this.rig, this.hud);
-      this.loot.update(dt, this.player, st); this.throwables.update(dt);
+      this.loot.update(dt, this.player, st); this.throwables.update(dt); this.level.update(dt);
+      this.objAcc = (this.objAcc || 0) + dt; if (this.objAcc > 0.2) { this.objAcc = 0; this.objectives = this.level.objectives(); this.hud.setObjectives(this.objectives); }
+      if (this.objectives) this.minimap.update(dt, this.world, this.player, this.rig, this.zombies, [...this.objectives.main.filter((t) => !t.done).slice(0, 1), ...this.objectives.side.filter((t) => !t.done)].map((t) => t.marker).filter(Boolean));
       this.zombies.update(dt, this.player, this.rig.camera, this.time);
       this.gore.update(dt); this.hud.update(this.player, this.zombies.kills);
       this.rig.update(dt, this.player, st);

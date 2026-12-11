@@ -29,17 +29,22 @@ export class HUD {
       #hud .prompt kbd{background:#e8d9a0;color:#1a1a1a;padding:1px 6px;margin-right:8px;font:11px system-ui;letter-spacing:.1em}
       #hud .sbar{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);width:200px;height:8px;background:rgba(10,10,10,.7);border:1px solid rgba(232,217,160,.6);display:none}
       #hud .sbar i{display:block;height:100%;width:0;background:#e8d9a0}
+      #hud .obj{position:absolute;left:14px;top:50px;width:290px;font-size:13px;text-shadow:0 1px 3px #000;background:rgba(10,10,10,.5);padding:8px 10px;border-left:3px solid #b8a56a}
+      #hud .obj h4{margin:0 0 6px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#b8a56a;font-weight:600}
+      #hud .obj .o{margin:3px 0}#hud .obj .o.done{opacity:.45;text-decoration:line-through}#hud .obj .o.act{font-weight:600}
+      #hud .obj .o small{display:block;font-weight:400;opacity:.65;font-size:11px;margin-left:16px}
+      #hud .obj .sd{margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}#hud .obj .sd h4{color:#7fd1ff}
       #death{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(30,0,0,.72);color:#e8dcd0;cursor:pointer;text-align:center}
       #death h2{font-size:54px;letter-spacing:.3em;margin:0 0 10px;color:#b83a30;text-transform:uppercase}
       #death p{opacity:.8;letter-spacing:.15em}`;
     document.head.appendChild(css);
     this.root = document.createElement('div'); this.root.id = 'hud';
     this.root.innerHTML = `<div class="low"></div><div class="flash"></div><div class="kills"></div>
-      <div class="toasts"></div><div class="prompt"></div><div class="sbar"><i></i></div><div class="slots"></div><div class="counts"></div>
+      <div class="obj"></div><div class="toasts"></div><div class="prompt"></div><div class="sbar"><i></i></div><div class="slots"></div><div class="counts"></div>
       <div class="bars"><div class="lbl">Health <span class="hv"></span></div><div class="bar"><i class="hp"></i></div><div class="bar st"><i class="sp"></i></div></div>`;
     document.body.appendChild(this.root);
     this.hp = this.root.querySelector('.hp'); this.sp = this.root.querySelector('.sp'); this.flash = this.root.querySelector('.flash'); this.low = this.root.querySelector('.low'); this.kills = this.root.querySelector('.kills'); this.hv = this.root.querySelector('.hv');
-    this.slotsEl = this.root.querySelector('.slots'); this.counts = this.root.querySelector('.counts'); this.toasts = this.root.querySelector('.toasts'); this.promptEl = this.root.querySelector('.prompt'); this.sbar = this.root.querySelector('.sbar'); this.sbarI = this.sbar.querySelector('i'); this.lastPrompt = null;
+    this.objEl = this.root.querySelector('.obj'); this.lastObj = ''; this.slotsEl = this.root.querySelector('.slots'); this.counts = this.root.querySelector('.counts'); this.toasts = this.root.querySelector('.toasts'); this.promptEl = this.root.querySelector('.prompt'); this.sbar = this.root.querySelector('.sbar'); this.sbarI = this.sbar.querySelector('i'); this.lastPrompt = null;
     this.death = document.createElement('div'); this.death.id = 'death'; this.death.innerHTML = '<h2>You died</h2><p>Click to try again</p>'; document.body.appendChild(this.death);
   }
   update(player, kills) {
@@ -54,6 +59,12 @@ export class HUD {
       h += `<div class="slot${i === inv.sel ? ' sel' : ''}${lock ? ' lock' : ''}"><b>${i + 1}</b><span class="nm">${lock ? 'Backpack' : w ? d.name : '-'}</span>${w && w.dur !== Infinity ? `<div class="du"><i class="${pct < 0.3 ? 'lo' : ''}" style="width:${pct * 100}%"></i></div>` : ''}${w && w.id === 'pistol' ? `<div class="du"><i style="width:${Math.min(1, inv.count('ammo'))*100}%"></i></div>` : ''}</div>`; }
     this.slotsEl.innerHTML = h;
     const c = (k, label) => (inv.count(k) ? `<span>${label} ${inv.count(k)}</span>` : ''); this.counts.innerHTML = `<span>Rocks ${inv.count('rocks')}</span>` + c('grenade', 'Grenades') + c('medkit', 'Medkits') + c('bandage', 'Bandages') + c('nails', 'Nails') + (inv.weapons.some((w) => w?.id === 'pistol') ? `<span>Rounds ${inv.count('ammo')}</span>` : '');
+  }
+  setObjectives(o) {
+    const row = (t, first) => `<div class="o${t.done ? ' done' : first ? ' act' : ''}">${t.done ? '[x]' : '[ ]'} ${t.text}${!t.done && t.hint && first ? `<small>${t.hint}</small>` : ''}</div>`;
+    let firstUndone = o.main.findIndex((t) => !t.done), html = `<h4>${o.title}</h4>` + o.main.map((t, i) => row(t, i === firstUndone)).join('');
+    if (o.side.length) html += `<div class="sd"><h4>Side mission</h4>${o.side.map((t) => row(t, !t.done)).join('')}</div>`;
+    if (html !== this.lastObj) { this.lastObj = html; this.objEl.innerHTML = html; }
   }
   hurt() { this.flash.style.transition = 'none'; this.flash.style.opacity = '1'; requestAnimationFrame(() => requestAnimationFrame(() => { this.flash.style.transition = 'opacity .5s'; this.flash.style.opacity = '0'; })); }
   showDeath(show, onClick) { this.death.style.display = show ? 'flex' : 'none'; if (show) this.death.onclick = onClick; }

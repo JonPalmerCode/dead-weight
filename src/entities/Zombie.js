@@ -139,10 +139,11 @@ export class ZombieManager {
   async load() { this.gltf = await loadGLB('./models/Soldier.glb'); }
   spawn(x, z, type = 'walker') { const zb = new Zombie(this, this.gltf, x, z, type, this.rnd); this.world.scene.add(zb.group); this.list.push(zb); return zb; }
   // groups of 2-5 plus loners, kept out of colliders and away from the start point
-  populate(count, avoid, minDist = 24) {
+  spawnGroup(x, z, n, types = ['walker']) { for (let i = 0; i < n; i++) { const gx = x + (this.rnd() - 0.5) * 5, gz = z + (this.rnd() - 0.5) * 5; if (insideAny(gx, gz, 0.8, this.world.colliders)) continue; this.spawn(gx, gz, (i === 0 && types.includes('bruiser')) || this.rnd() < 0.1 ? 'bruiser' : 'walker'); } }
+  populate(count, avoid, minDist = 24, area = { x0: -70, x1: 70, z0: -70, z1: 70 }) {
     let n = 0, tries = 0;
     while (n < count && tries++ < 400) {
-      const x = (this.rnd() - 0.5) * 140, z = (this.rnd() - 0.5) * 140; if (Math.hypot(x - avoid.x, z - avoid.z) < minDist || insideAny(x, z, 1, this.world.colliders)) continue;
+      const x = area.x0 + this.rnd() * (area.x1 - area.x0), z = area.z0 + this.rnd() * (area.z1 - area.z0); if (Math.hypot(x - avoid.x, z - avoid.z) < minDist || insideAny(x, z, 1, this.world.colliders)) continue;
       const size = this.rnd() < 0.45 ? 1 : 2 + Math.floor(this.rnd() * 3);
       for (let i = 0; i < size && n < count; i++) { const gx = x + (this.rnd() - 0.5) * 4, gz = z + (this.rnd() - 0.5) * 4; if (insideAny(gx, gz, 0.8, this.world.colliders)) continue; this.spawn(gx, gz, this.rnd() < 0.12 ? 'bruiser' : 'walker'); n++; }
     }

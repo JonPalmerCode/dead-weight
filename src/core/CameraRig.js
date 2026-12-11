@@ -20,7 +20,7 @@ export class CameraRig {
     // yaw 0 => camera sits at +Z looking toward -Z. forward/right are ground-plane basis for movement.
     this.forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); this.right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     // The view drifts toward the cursor: lead is based on where the cursor sits on screen (not on world aim point), so it cannot feed back on itself.
-    const kx = 6.5, ky = 6.0, dead = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.12) / 0.88;
+    const kx = 3.4, ky = 3.0, dead = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.12) / 0.88;
     const gx = player.pos.x + this.right.x * dead(st.aim.x) * kx + this.forward.x * dead(st.aim.y) * ky, gz = player.pos.z + this.right.z * dead(st.aim.x) * kx + this.forward.z * dead(st.aim.y) * ky;
     const goal = new THREE.Vector3(gx, 1.2, gz);
     this.target.lerp(goal, 1 - Math.exp(-dt * 4.5));

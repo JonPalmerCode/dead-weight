@@ -9,7 +9,7 @@ export class Player {
     this.world = world; this.input = input; this.pos = new THREE.Vector3(0, 0, 18); this.yaw = Math.PI; this.vel = new THREE.Vector3();
     this.group = new THREE.Group(); world.scene.add(this.group); this.group.position.copy(this.pos);
     this.aimPoint = new THREE.Vector3(0, 0, 0); this.model = null; this.stamina = 1; this.speed = 0;
-    this.maxHp = 100; this.hp = 100; this.alive = true; this.noiseState = 'idle'; this.hurtT = 0; this.invuln = 0; this.hurtDir = 0; this.deathT = 0; this.combat = null; this.onHurt = null; this.onDeath = null;
+    this.maxHp = 100; this.hp = 100; this.alive = true; this.noiseState = 'idle'; this.hurtT = 0; this.invuln = 0; this.hurtDir = 0; this.deathT = 0; this.combat = null; this.chopT = -1; this.onHurt = null; this.onDeath = null;
   }
   async load(url) {
     this.model = await CharacterModel.create(url, 1.8, new THREE.Color(0.62, 0.66, 0.6));
@@ -45,7 +45,7 @@ export class Player {
     else if (this.speed > .2) this.targetYaw = Math.atan2(this.vel.x, this.vel.z);
     if (this.targetYaw !== undefined) { let d = this.targetYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 14); }
     this.group.position.copy(this.pos); this.group.rotation.y = this.yaw;
-    if (this.model) { const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); const dir = this.speed > .1 ? Math.sign((this.vel.x * sx + this.vel.z * sz) || 1) : 1; this.model.setLocomotion(this.speed, dir); this.model.update(dt); const fx = this.model.fx; if (fx) { fx.clear(); this.combat?.pose(fx); if (this.hurtT > 0) { const u = Math.sin((this.hurtT / 0.4) * Math.PI); fx.add('Spine', -0.4 * u, 0, 0); fx.add('Head', -0.3 * u, 0, 0); } if (st.sneak) { fx.add('Spine', 0.35, 0, 0); fx.add('Spine1', 0.25, 0, 0); fx.add('Head', -0.2, 0, 0); } fx.apply(); } }
+    if (this.model) { const sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); const dir = this.speed > .1 ? Math.sign((this.vel.x * sx + this.vel.z * sz) || 1) : 1; this.model.setLocomotion(this.speed, dir); this.model.update(dt); const fx = this.model.fx; if (fx) { fx.clear(); this.combat?.pose(fx); if (this.hurtT > 0) { const u = Math.sin((this.hurtT / 0.4) * Math.PI); fx.add('Spine', -0.4 * u, 0, 0); fx.add('Head', -0.3 * u, 0, 0); } if (this.chopT >= 0) { const f = (this.chopT % 0.85) / 0.85, a = f < 0.65 ? f / 0.65 : Math.max(0, 1 - (f - 0.65) / 0.12); fx.add('RightArm', -2.4 * a - 0.5, 0, 0); fx.add('RightForeArm', -0.5 * a, 0, 0); fx.add('Spine', 0.5 * (1 - a) , 0, 0); fx.add('Spine1', 0.3 * (1 - a), 0, 0); } if (st.sneak) { fx.add('Spine', 0.35, 0, 0); fx.add('Spine1', 0.25, 0, 0); fx.add('Head', -0.2, 0, 0); } fx.apply(); } }
   }
   updateDead(dt) {
     this.deathT += dt; const t = Math.min(1, this.deathT / 0.9), r = this.model.root, k = t * t * (3 - 2 * t); r.rotation.x = -k * 1.52; r.position.y = k * 0.16; this.model.mixer.timeScale = 0; 

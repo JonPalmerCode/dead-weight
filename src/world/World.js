@@ -10,7 +10,7 @@ export class World {
     this.renderer = renderer;
     this.scene = new THREE.Scene();
     this.colliders = [];           // {x,z,hx,hz,rot} boxes or {x,z,r} circles
-    this.rnd = mulberry(2026); this.searchables = []; this.rubblePiles = [];
+    this.rnd = mulberry(2026); this.searchables = []; this.rubblePiles = []; this.mapFeatures = [];
     this.size = 120;
     const T = (this.T = createTextures(512));
     this.props = new PropFactory(T);
@@ -54,6 +54,7 @@ export class World {
   buildRoads() {
     const T = this.T, mats = (rx, ry) => { const m = T.asphalt.map.clone(), n = T.asphalt.normalMap.clone(); m.repeat.set(rx, ry); n.repeat.set(rx, ry); m.needsUpdate = n.needsUpdate = true; return new THREE.MeshStandardMaterial({ color: 0xbfc0c2, roughness: .92, map: m, normalMap: n, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); };
     const road = (x, z, w, l, rot = 0) => {
+      this.mapFeatures.push({ type: 'road', x, z, w, l, rot });
       const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.rotation.y = rot; this.scene.add(grp);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mats(w / 4, l / 4)); m.rotation.x = -Math.PI / 2; m.position.y = .03; m.receiveShadow = true; grp.add(m);
       const lm = new THREE.MeshStandardMaterial({ color: 0xb9b36a, roughness: .9, transparent: true, opacity: .55, polygonOffset: true, polygonOffsetFactor: -4 });
@@ -67,7 +68,8 @@ export class World {
     for (const sx of [-5.6, 5.6]) { const m = new THREE.Mesh(boxGeo(2.2, .16, 90, 2), sw); m.position.set(sx, .08, -52); m.receiveShadow = true; m.castShadow = true; this.scene.add(m); const m2 = m.clone(); m2.position.z = 52; this.scene.add(m2); }
   }
 
-  addCollider(c) { this.colliders.push(c); }
+  addCollider(c) { this.colliders.push(c); return c; }
+  removeCollider(c) { const i = this.colliders.indexOf(c); if (i >= 0) this.colliders.splice(i, 1); }
   place(obj, x, z, rot = 0, collide = true) {
     obj.position.set(x, obj.position.y, z); obj.rotation.y = rot; this.scene.add(obj);
     const s = obj.userData.size;
@@ -103,7 +105,7 @@ export class World {
     this.trees = new THREE.InstancedMesh(P.treeGeometry(r), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true }), 140);
     this.deadTrees = new THREE.InstancedMesh(P.deadTreeGeometry(r), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 30);
     const m = new THREE.Object3D(); let ti = 0, di = 0;
-    const clear = (x, z) => Math.abs(x) < 8 || Math.abs(z) < 8 || (x > -3 && x < 20 && z > -52 && z < -28);
+    const clear = (x, z) => Math.abs(x) < 8 || Math.abs(z) < 8 || (x > -3 && x < 20 && z > -52 && z < -28) || (x > 10 && x < 52 && z < -76 && z > -118) || (x > -42 && x < -18 && z < -52 && z > -72);
     for (let tries = 0; tries < 900 && (ti < 140 || di < 30); tries++) {
       const x = (r() - .5) * 220, z = (r() - .5) * 220; if (clear(x, z) || Math.hypot(x, z) < 12) continue;
       m.position.set(x, 0, z); m.rotation.set(0, r() * 6.28, (r() - .5) * .08); const s = .8 + r() * .7; m.scale.set(s, s * (.9 + r() * .3), s); m.updateMatrix();
@@ -128,7 +130,7 @@ export class World {
   // ---- derelict building (hollow shell with doors/windows) the player can walk into
   buildBuilding() {
     const P = this.props, g = new THREE.Group(), cx = 14, cz = -42, W = 18, D = 12, H = 3.6, t = .4;
-    g.position.set(cx, 0, cz); this.scene.add(g);
+    g.position.set(cx, 0, cz); this.scene.add(g); this.mapFeatures.push({ type: 'rect', x: cx, z: cz, w: W, d: D }); this.buildingInfo = { cx, cz, W, D };
     const floor = new THREE.Mesh(boxGeo(W, .2, D, 2), P.mats.concrete); floor.position.y = .1; floor.receiveShadow = true; g.add(floor);
     const wall = (x, z, w, d, h = H, y = 0) => { const m = new THREE.Mesh(boxGeo(w, h, d, 2), P.mats.brick); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; g.add(m); this.addCollider({ x: cx + x, z: cz + z, hx: w / 2, hz: d / 2, rot: 0 }); return m; };
     // front (z = +D/2) with a 2.4m door gap at centre and two windows
@@ -146,6 +148,8 @@ export class World {
     // interior clutter
     const inside = new THREE.Group(); g.add(inside);
     [[ -6.5, -3.5], [ 5, -3], [ 6.5, 2], [ -6.8, 3]].forEach(([x, z], i) => { const c = P.crate(.8 + (i % 2) * .3); c.position.set(x, 0, z); c.rotation.y = i; g.add(c); this.addCollider({ x: cx + x, z: cz + z, hx: .5, hz: .5, rot: 0 }); this.searchables.push({ kind: 'crate', obj: c, x: cx + x, z: cz + z, inside: true }); });
+    // key cabinet on the back wall (holds the radio compound key)
+    const cab = new THREE.Mesh(boxGeo(1.2, 1.9, .5, 1), P.mats.metal); cab.position.set(-W / 2 + 1.2, .95, -D / 2 + .5); cab.castShadow = cab.receiveShadow = true; g.add(cab); this.addCollider({ x: cx - W / 2 + 1.2, z: cz - D / 2 + .5, hx: .6, hz: .25, rot: 0 }); this.searchables.push({ kind: 'cabinet', obj: cab, x: cx - W / 2 + 1.2, z: cz - D / 2 + 1.3, inside: true, key: true });
     const rb = P.rubble(this.rnd, 14, 2); rb.position.set(W / 2 - 4, 0, -D / 2 + 1.2); g.add(rb);
     // a dim interior fill light so the inside isn't pitch black under the overcast IBL
     const li = new THREE.PointLight(0xffe6c0, 6, 14, 1.6); li.position.set(-5, 2.6, -1); g.add(li);
