@@ -52,7 +52,7 @@ export class Renderer {
     this.composer?.dispose?.(); this.composer = null; this.ao = null; this.bloom = null;
     if (!this.scene || !this.cfg.post) return;
     const w = innerWidth, h = innerHeight;
-    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: this.cfg.ao ? 0 : 4 });
+    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: this.cfg.ao ? 0 : this.q === 'high' ? 4 : 2 });
     const c = new EffectComposer(this.r, rt);
     c.addPass(new RenderPass(this.scene, this.camera));
     if (this.cfg.ao) {
@@ -74,11 +74,15 @@ export class Renderer {
   }
   // Adaptive resolution: if the 1s average frame time is poor, shrink render scale a little (and recover when fast)
   adapt(dt, now) {
-    this.frames.push(dt); if (this.frames.length > 90) this.frames.shift();
-    if (now - this.lastAdapt < 2000 || this.frames.length < 60) return;
+    this.frames.push(dt); if (this.frames.length > 60) this.frames.shift();
+    if (now - this.lastAdapt < 1200 || this.frames.length < 40) return;
     const avg = this.frames.reduce((a, b) => a + b, 0) / this.frames.length; this.lastAdapt = now;
-    if (avg > 1 / 45 && this.pixelScale > 0.6) { this.pixelScale = Math.max(0.6, this.pixelScale - 0.1); this.resize(); this.frames.length = 0; }
-    else if (avg < 1 / 62 && this.pixelScale < 1) { this.pixelScale = Math.min(1, this.pixelScale + 0.1); this.resize(); this.frames.length = 0; }
+    if (avg > 1 / 50) {
+      if (this.pixelScale > 0.55) { this.pixelScale = Math.max(0.55, this.pixelScale - 0.15); this.resize(); }
+      else if (this.q === 'high') this.applyQuality('medium');
+      else if (this.q === 'medium') this.applyQuality('low');
+      this.frames.length = 0;
+    } else if (avg < 1 / 62 && this.pixelScale < 1) { this.pixelScale = Math.min(1, this.pixelScale + 0.05); this.resize(); this.frames.length = 0; }
   }
   render(t) {
     if (this.composer) { if (this.grade) this.grade.uniforms.uTime.value = t % 10; this.composer.render(); }

@@ -7,6 +7,6 @@ export const Settings = {
 };
 export const QUALITY = {
   low:    { pixelRatio: 1,   shadows: false, shadowMap: 1024, post: false, ao: false, bloom: false, grass: 2500, trees: 40 },
-  medium: { pixelRatio: 1.25, shadows: true, shadowMap: 2048, post: true,  ao: false, bloom: true,  grass: 6000, trees: 70 },
+  medium: { pixelRatio: 1, shadows: true, shadowMap: 1536, post: true,  ao: false, bloom: true,  grass: 6000, trees: 70 },
   high:   { pixelRatio: 1.5, shadows: true,  shadowMap: 2048, post: true,  ao: true,  bloom: true,  grass: 10000, trees: 100 },
 };
