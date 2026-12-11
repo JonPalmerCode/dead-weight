@@ -38,6 +38,15 @@ export class Sound {
       case 'thud': this.tone(t, 0.25, 70, 30, { peak: 0.8 }, v); this.noise(t, 0.2, { f0: 400, f1: 80, peak: 0.5 }, v); break;
       case 'hurt': this.tone(t, 0.25, 240, 110, { type: 'triangle', peak: 0.5 }, v); this.noise(t, 0.18, { f0: 1800, f1: 400, peak: 0.45 }, v); break;
       case 'zattack': this.tone(t, 0.35, 180, 90, { type: 'sawtooth', peak: 0.25, attack: 0.02, lp: 700 }, v); break;
+      case 'break': this.noise(t, 0.2, { type: 'bandpass', f0: 3000, f1: 800, q: 2, peak: 0.6 }, v); this.tone(t, 0.12, 320, 90, { type: 'square', peak: 0.2 }, v); break;
+      case 'shot': this.noise(t, 0.35, { f0: 6000, f1: 200, peak: 1 }, v); this.tone(t, 0.25, 160, 40, { type: 'sawtooth', peak: 0.7 }, v); break;
+      case 'click': this.tone(t, 0.05, 1800, 900, { type: 'square', peak: 0.12 }, v); break;
+      case 'boom': this.noise(t, 1.1, { f0: 1600, f1: 60, peak: 1 }, v); this.tone(t, 0.9, 90, 22, { peak: 1 }, v); this.noise(t + 0.2, 0.8, { f0: 400, f1: 40, peak: 0.7 }, v); break;
+      case 'throw': this.noise(t, 0.15, { type: 'bandpass', f0: 400, f1: 1200, q: 1, peak: 0.2, attack: 0.05 }, v); break;
+      case 'rock': this.tone(t, 0.12, 220, 70, { peak: 0.6 }, v); this.noise(t, 0.1, { f0: 2000, f1: 300, peak: 0.5 }, v); break;
+      case 'pickup': this.tone(t, 0.1, 500, 800, { type: 'triangle', peak: 0.25 }, v); this.tone(t + 0.08, 0.12, 800, 1100, { type: 'triangle', peak: 0.2 }, v); break;
+      case 'search': this.noise(t, 0.22, { type: 'bandpass', f0: 1200, f1: 600, q: 1.5, peak: 0.25 }, v); break;
+      case 'heal': this.tone(t, 0.4, 300, 600, { type: 'sine', peak: 0.3, attack: 0.1 }, v); break;
       case 'die': this.tone(t, 1.6, 180, 35, { type: 'sine', peak: 0.7 }, v); break;
     }
   }

@@ -147,6 +147,8 @@ export class ZombieManager {
       for (let i = 0; i < size && n < count; i++) { const gx = x + (this.rnd() - 0.5) * 4, gz = z + (this.rnd() - 0.5) * 4; if (insideAny(gx, gz, 0.8, this.world.colliders)) continue; this.spawn(gx, gz, this.rnd() < 0.12 ? 'bruiser' : 'walker'); n++; }
     }
   }
+  // anything loud draws zombies: idle ones investigate the spot, wandering ones too (range = metres)
+  makeNoise(x, z, r) { if (!r) return; for (const zb of this.list) { if (!zb.alive) continue; const d = Math.hypot(zb.pos.x - x, zb.pos.z - z); if (d < r && (zb.state === 'idle' || zb.state === 'wander')) { zb.last.set(x, 0, z); zb.setState('alert'); } else if (d < r * 0.6 && zb.state === 'chase' && !zb.sensing) zb.last.set(x, 0, z); } }
   nearest(x, z, r) { let best = null, bd = r; for (const zb of this.list) { if (!zb.alive) continue; const d = Math.hypot(zb.pos.x - x, zb.pos.z - z); if (d < bd) { bd = d; best = zb; } } return best; }
   update(dt, player, camera, time) {
     const cx = camera.position.x, cz = camera.position.z;

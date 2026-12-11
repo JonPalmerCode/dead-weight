@@ -16,17 +16,17 @@
   #loadbar{width:240px;height:3px;background:#333;margin-top:22px}
   #loadbar i{display:block;height:100%;width:0;background:#b9b29c}
   #stats{position:fixed;left:10px;top:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:#cfcabb;text-shadow:0 1px 2px #000;z-index:4;white-space:pre;pointer-events:none}
-  #hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:13px;color:#cfcabb;text-shadow:0 1px 3px #000;z-index:4;pointer-events:none;opacity:.85}
+  #hint{position:fixed;right:14px;bottom:10px;max-width:330px;text-align:right;line-height:1.5;font-size:11px;color:#cfcabb;text-shadow:0 1px 3px #000;z-index:4;pointer-events:none;opacity:.85}
   #overlay.hidden{display:none}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
 <div id="stats"></div>
-<div id="hint">WASD move · Mouse aim · Click swing · Shift sprint · C sneak · Middle-drag orbit camera · F2 quality · F3 stats</div>
+<div id="hint">WASD move · Mouse aim · Click attack · Right-click interact<br>1-6 / scroll weapons · R rock · G grenade · H heal<br>Tab inventory &amp; crafting · Shift sprint · C sneak<br>Middle-drag orbit · F2 quality · F3 stats</div>
 <div id="overlay">
   <h1>Dead Weight</h1>
-  <p>Checkpoint 2 · zombies and combat</p>
+  <p>Checkpoint 3 · weapons, loot and crafting</p>
   <div id="loadbar"><i></i></div>
   <div class="go" id="go">Loading…</div>
   <div class="keys">WASD / arrows move · mouse aims · Shift sprint · C sneak<br>Middle-drag orbits the camera · F2 cycles quality · F3 shows stats</div>

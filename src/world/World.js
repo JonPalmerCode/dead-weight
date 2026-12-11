@@ -10,7 +10,7 @@ export class World {
     this.renderer = renderer;
     this.scene = new THREE.Scene();
     this.colliders = [];           // {x,z,hx,hz,rot} boxes or {x,z,r} circles
-    this.rnd = mulberry(2026);
+    this.rnd = mulberry(2026); this.searchables = []; this.rubblePiles = [];
     this.size = 120;
     const T = (this.T = createTextures(512));
     this.props = new PropFactory(T);
@@ -79,18 +79,20 @@ export class World {
     const P = this.props, r = this.rnd, colors = [0x6a7480, 0x7e7a68, 0x5c6a58, 0x8a6a5a, 0x4f5660, 0x8c8f91];
     // traffic jam on the N-S road
     const jam = [[-2.1, -12, .08], [2.0, -17, Math.PI - .1], [-2.0, -24, -.15], [1.9, -33, Math.PI + .12], [-1.6, -41, .5], [2.2, 14, Math.PI * .5 + .6], [-2.2, 20, .05], [1.8, 26, Math.PI - .05], [-.4, 34, 1.2]];
-    jam.forEach(([x, z, rot], i) => { const c = P.car(colors[i % colors.length], { rnd: r }); this.place(c, x, z, rot + Math.PI / 2 * 0); c.rotation.y = rot + Math.PI / 2; const s = c.userData.size; this.colliders[this.colliders.length - 1].rot = c.rotation.y; });
+    jam.forEach(([x, z, rot], i) => { const c = P.car(colors[i % colors.length], { rnd: r }); this.place(c, x, z, rot + Math.PI / 2 * 0); c.rotation.y = rot + Math.PI / 2; this.colliders[this.colliders.length - 1].rot = c.rotation.y; this.searchables.push({ kind: 'car', obj: c, x, z }); });
     // parked cars off-road
-    [[-14, -8, 0.3], [-17, 6, -.2], [15, 9, 1.8], [24, -14, .4]].forEach(([x, z, rot], i) => { const c = P.car(colors[(i + 2) % colors.length], { rnd: r }); this.place(c, x, z, rot); });
+    [[-14, -8, 0.3], [-17, 6, -.2], [15, 9, 1.8], [24, -14, .4]].forEach(([x, z, rot], i) => { const c = P.car(colors[(i + 2) % colors.length], { rnd: r }); this.place(c, x, z, rot); this.searchables.push({ kind: 'car', obj: c, x, z }); });
     // barriers (roadblock)
     for (let i = 0; i < 5; i++) this.place(P.barrier(), -3.6 + i * 1.8, -6, (i % 2 ? .08 : -.05) + Math.PI / 2 * 0);
     // fences
     [[-26, -22, 0, 12], [-26, -22, Math.PI / 2, 14], [28, 24, .1, 10], [30, 18, Math.PI / 2, 8], [-34, 20, 0, 14]].forEach(([x, z, rot, len], i) => this.place(P.fence(len, r, true), x, z, rot));
     // barrels, crates, tyres, dumpsters
     for (let i = 0; i < 14; i++) { const a = r() * 6.28, d = 8 + r() * 45; const b = P.barrel(r() < .5 ? 'rust' : 'blue'); this.place(b, Math.cos(a) * d, Math.sin(a) * d, r() * 6); }
-    for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = 6 + r() * 45; this.place(P.crate(.7 + r() * .5), Math.cos(a) * d, Math.sin(a) * d, r() * 6); }
+    for (let i = 0; i < 10; i++) { const a = r() * 6.28, d = 6 + r() * 45, cr = P.crate(.7 + r() * .5); this.place(cr, Math.cos(a) * d, Math.sin(a) * d, r() * 6); this.searchables.push({ kind: 'crate', obj: cr, x: Math.cos(a) * d, z: Math.sin(a) * d }); }
     for (let i = 0; i < 8; i++) { const a = r() * 6.28, d = 6 + r() * 45; this.place(P.tyre(), Math.cos(a) * d, Math.sin(a) * d, r() * 6, false); }
-    [[12, -4.8, 0], [-12, 4.9, Math.PI]].forEach(([x, z, rot]) => this.place(P.dumpster(), x, z, rot));
+    [[12, -4.8, 0], [-12, 4.9, Math.PI]].forEach(([x, z, rot]) => { const d = P.dumpster(); this.place(d, x, z, rot); this.searchables.push({ kind: 'dumpster', obj: d, x, z }); });
+    // rubble piles: places to scavenge rocks from (near the start, a few further out)
+    [[-7, 12], [8, 13], [-16, 3], [14, 0], [-10, -12], [20, 20], [-24, 18], [6, -20]].forEach(([x, z]) => { const rb = P.rubble(r, 16, 0.9); rb.position.set(x, 0, z); this.scene.add(rb); this.rubblePiles.push({ x, z, obj: rb }); });
     for (let i = 0; i < 22; i++) { const a = r() * 6.28, d = 5 + r() * 55; this.place(P.rubble(r, 8, 1.2), Math.cos(a) * d, Math.sin(a) * d, 0, false); }
     // road debris
     for (let i = 0; i < 20; i++) this.place(P.rubble(r, 3, .8), (r() - .5) * 7, (r() - .5) * 90, 0, false);
@@ -143,7 +145,7 @@ export class World {
     for (const x of [-6, 0, 6]) { const b = new THREE.Mesh(boxGeo(.4, .4, D, 2), P.mats.concrete); b.position.set(x, H - .2, 0); b.castShadow = true; g.add(b); }
     // interior clutter
     const inside = new THREE.Group(); g.add(inside);
-    [[ -6.5, -3.5], [ 5, -3], [ 6.5, 2], [ -6.8, 3]].forEach(([x, z], i) => { const c = P.crate(.8 + (i % 2) * .3); c.position.set(x, 0, z); c.rotation.y = i; g.add(c); this.addCollider({ x: cx + x, z: cz + z, hx: .5, hz: .5, rot: 0 }); });
+    [[ -6.5, -3.5], [ 5, -3], [ 6.5, 2], [ -6.8, 3]].forEach(([x, z], i) => { const c = P.crate(.8 + (i % 2) * .3); c.position.set(x, 0, z); c.rotation.y = i; g.add(c); this.addCollider({ x: cx + x, z: cz + z, hx: .5, hz: .5, rot: 0 }); this.searchables.push({ kind: 'crate', obj: c, x: cx + x, z: cz + z, inside: true }); });
     const rb = P.rubble(this.rnd, 14, 2); rb.position.set(W / 2 - 4, 0, -D / 2 + 1.2); g.add(rb);
     // a dim interior fill light so the inside isn't pitch black under the overcast IBL
     const li = new THREE.PointLight(0xffe6c0, 6, 14, 1.6); li.position.set(-5, 2.6, -1); g.add(li);
