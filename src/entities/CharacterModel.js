@@ -25,6 +25,8 @@ export class CharacterModel {
     const root = SkeletonUtils.clone(gltf.scene);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (matFn) { o.material = matFn(o); return; } if (tint && o.material && !o.name.includes('visor')) { o.material = o.material.clone(); o.material.color.multiply(tint); } if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .8, .75); o.material.metalness = Math.min(o.material.metalness ?? 0, .1); } } });
     // Soldier.glb is authored in metres (bone armature carries the 0.01 unit scale), so it is already ~1.8 m tall.
+    // The glTF soldier natively faces -Z; game logic treats +Z as 'forward' at yaw 0 (yaw = atan2(dx, dz)), so turn the mesh half a revolution.
+    root.rotation.y = Math.PI;
     const holder = new THREE.Group(); holder.add(root);
     const m = new CharacterModel(holder, gltf.animations.filter((c) => c.name !== 'TPose'), targetHeight);
     m.fx = new BodyFX(root); m.skel = root; return m;
